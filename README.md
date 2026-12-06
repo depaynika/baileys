@@ -1,454 +1,297 @@
-# <div align='center'>PouCode</div>
+<div align="center">
 
-<p align="center">
-
-  <img src="https://files.catbox.moe/i497x5.jpg" width="180" alt="Pou"/>
-
-</p>
-
-<div align='center'>
+# DepayDev Baileys
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![GitHub](https://img.shields.io/badge/source-GitHub-black.svg)](https://github.com/pou-code/Baileys)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
 
-A WebSockets library for interacting with WhatsApp Web, maintained under the **PouCode** brand.
-This project is a fork built on top of [Baileys](https://github.com/WhiskeySockets/Baileys) by WhiskeySockets.
+A high-performance, feature-rich WebSockets library for interacting with WhatsApp Web, maintained by **DepayDev**.  
+Built on top of [Baileys](https://github.com/WhiskeySockets/Baileys) with extended support for LID JIDs, interactive buttons, newsletters, native media processing, and custom helper methods.
 
 </div>
 
 ---
 
+## Key Features
+
+- **Modern WhatsApp Protocol**: Full support for `@lid` JIDs, newsletter channels, and `noSelfSync`.
+- **Enhanced Pairing**: Stable pairing code generation with custom pairing code support.
+- **Rich Interactive Messages**: Native flow buttons, carousels, product catalogs, payment requests, and sticker packs.
+- **Built-in Helpers**: Simplified socket methods for reactions, message editing, revoking, type detection, and group labeling.
+- **Zero-Temp Media Utilities**: Fast image resizing, format conversion, sticker creation, compression, and metadata extraction via `sharp` and `ffmpeg`.
+- **Flexible Storage**: Includes in-memory store persistence and lazy-loaded SQLite auth state (`Node 22.5+`).
+
+---
+
 ## Installation
 
-Requires **Node.js 20+** (this package is ESM-only; see [Import](#import)).
+Requires **Node.js 20+** (ESM-only package).
 
-From the npm registry (once published):
 ```bash
-npm install @poucode/baileys
+npm install @depaydev/baileys
 ```
 
-Directly from GitHub:
+Or install directly via GitHub:
+
 ```bash
-npm install github:pou-code/Baileys
+npm install github:depaydev/Baileys
 ```
 
-Or add it to your `package.json` manually:
+**Package Alias (Drop-in Replacement):**
+If you are migrating from `@whiskeysockets/baileys`, alias the package in your `package.json`:
+
 ```json
 "dependencies": {
-  "@poucode/baileys": "latest"
+  "@whiskeysockets/baileys": "npm:@depaydev/baileys"
 }
 ```
 
-Already have a bot built on the original `@whiskeysockets/baileys` and don't want to change every
-`require`/`import` in your codebase? Alias the dependency name instead, so the original package
-name points to this fork:
-```json
-"dependencies": {
-  "@whiskeysockets/baileys": "npm:poucode/baileys"
-}
-```
-With this alias, keep using `require('@whiskeysockets/baileys')` in your code as-is — npm will
-resolve it to this fork under the hood.
-
-You can also pin to a specific branch or commit:
-```bash
-npm install github:pou-code/Baileys#main
-```
+---
 
 ## Import
 
-ESM (works on every supported Node.js version):
+**ESM:**
 ```javascript
-import makeWASocket, { Browsers, DisconnectReason } from '@poucode/baileys';
+import makeWASocket, { Browsers, DisconnectReason, fetchLatestWaWebVersion } from '@depaydev/baileys';
 ```
 
-CommonJS: the package is ESM-only, so `require()` only works on Node.js 22.12+ or 20.19+
-(Node's `require(esm)` support). On older versions use `import` instead.
+**CommonJS (Node.js 20.19+ / 22.12+):**
 ```javascript
-const {
-  default: makeWASocket,
-  // other exports
-} = require('@poucode/baileys');
+const { default: makeWASocket, Browsers } = require('@depaydev/baileys');
 ```
 
 ---
 
-# Connecting To WhatsApp
+## Connecting to WhatsApp
 
-## With QR Code
+### Using Pairing Code
 ```javascript
-const {
-  default: makeWASocket,
-  Browsers
-} = require('@poucode/baileys');
-
-const client = makeWASocket({
-  browser: Browsers.poucode('Chrome')
-});
-
-// `printQRInTerminal` is deprecated: the QR string now arrives via connection.update.
-// Render it with your own QR library (e.g. qrcode-terminal) if you want it in the terminal.
-client.ev.on('connection.update', ({ connection, qr }) => {
-  if (qr) console.log('Scan this QR string:', qr);
-  if (connection === 'open') console.log('Connected');
-});
-```
-
-## Connect With Pairing Code
-```javascript
-const {
-  default: makeWASocket,
-  fetchLatestWaWebVersion,
-  Browsers
-} = require('@poucode/baileys');
-
-async function start() {
-  // fetchLatestWaWebVersion() resolves to { version, isLatest, error? }
+async function connectToWhatsApp() {
   const { version } = await fetchLatestWaWebVersion();
 
-  const client = makeWASocket({
-    browser: Browsers.poucode('Chrome'),
+  const sock = makeWASocket({
+    browser: Browsers.ubuntu('Chrome'),
     printQRInTerminal: false,
     version,
-    aiLabel: false // set true to show an AI label on messages sent by the bot
-    // other options
+    aiLabel: false
   });
 
-  const number = "628XXXXXXXXXX";
-  const code = await client.requestPairingCode(number.trim()); // or (number, "YYYYYYYY") for a custom pairing code
-
-  console.log("Your pairing code: " + code);
+  if (!sock.authState.creds.registered) {
+    const phoneNumber = '628XXXXXXXXXX';
+    const code = await sock.requestPairingCode(phoneNumber.trim()); // Optional 2nd param: custom 8-char code
+    console.log('Pairing Code:', code);
+  }
 }
 
-start();
+connectToWhatsApp();
 ```
 
-# Storing Data
+### Using QR Code
 ```javascript
-const {
-  default: makeWASocket,
-  makeInMemoryStore
-} = require('@poucode/baileys');
-const pino = require('pino');
-
-const store = makeInMemoryStore({
-  logger: pino().child({ level: 'silent', stream: 'store' })
+const sock = makeWASocket({
+  browser: Browsers.ubuntu('Chrome')
 });
-const client = makeWASocket({
-  // options
-});
-store.bind(client.ev);
 
-client.ev.on('contacts.upsert', () => {
-  console.log('New contact: ' + Object.values(store.contacts()));
+sock.ev.on('connection.update', ({ connection, qr }) => {
+  if (qr) console.log('QR String:', qr);
+  if (connection === 'open') console.log('Connected to WhatsApp');
 });
 ```
 
-# Sending Messages
+---
 
-## Send / relay a message with `noSelfSync`
+## Socket Helper Methods
 
-`noSelfSync` is a `relayMessage` option (private/1-on-1 chats only) that controls whether the
-message is also synced to your **other own linked devices** (other phones/WhatsApp Web sessions
-logged into the same account). It does not affect delivery to the recipient.
+| Method | Description | Example |
+| :--- | :--- | :--- |
+| `sock.delay(sec)` | Pause execution for $N$ seconds | `await sock.delay(3)` |
+| `sock.react(m, emoji)` | React to a message | `await sock.react(m, '👍')` |
+| `sock.unreact(m)` | Remove reaction from a message | `await sock.unreact(m)` |
+| `sock.edit(m, text)` | Edit your previously sent message | `await sock.edit(m, 'Updated text')` |
+| `sock.del(m)` | Revoke/delete a message | `await sock.del(m)` |
+| `sock.detect(m)` | Detect normalized message type | `const type = sock.detect(m)` |
+| `sock.setLabelGroup(jid, label)` | Set member label in a group | `await sock.setLabelGroup(jid, 'VIP')` |
+| `sock.cekIDSaluran(url)` | Fetch newsletter metadata & ID from URL | `await sock.cekIDSaluran(url)` |
+| `sock.newsletterMultipleFollow(jids)` | Follow multiple newsletters (space-separated) | `await sock.newsletterMultipleFollow('id1@newsletter id2@newsletter')` |
+| `sock.checkBanned(jid)` | Check account restriction/ban status | `await sock.checkBanned(jid)` |
 
-- **`noSelfSync: true`** — the message is sent to the recipient as normal, but is **not** synced
-  to your other own devices. Useful when you don't want a message to show up on your other
-  linked sessions (e.g. silent/automated sends from a bot account).
-- **`noSelfSync: false`** (default) — normal behavior. The message is sent to the recipient and
-  also synced to your other own devices, so it appears everywhere you're logged in, just like
-  sending from the official WhatsApp app.
+---
 
+## Sending Messages
+
+### Silent Send (`noSelfSync`)
+Prevent 1-on-1 messages from syncing to your other linked devices:
 ```javascript
-// Sent to the recipient, but NOT synced to your other devices
-await client.relayMessage(m.chat, {
-  conversation: "Hello from PouCode"
-}, {
-  noSelfSync: true
-});
-
-// Sent to the recipient AND synced to your other devices (default behavior)
-await client.relayMessage(m.chat, {
-  conversation: "Hello from PouCode"
-}, {
-  noSelfSync: false
-});
-
-// Also works through sendMessage
-await client.sendMessage(m.chat, {
-  text: "Hello from PouCode"
-}, {
-  noSelfSync: true
-});
+await sock.sendMessage(jid, { text: 'Silent message' }, { noSelfSync: true });
 ```
 
-## Send an orderMessage
+### Interactive & Native Flow Buttons
 ```javascript
-const fs = require('fs');
-const thumbnail = fs.readFileSync('./pouthumb.jpg');
-
-await client.sendMessage(m.chat, {
-  thumbnail,
-  message: "Order summary",
-  orderTitle: "My Store",
-  totalAmount1000: 72502,
-  totalCurrencyCode: "IDR"
+await sock.sendMessage(jid, {
+  interactiveMessage: {
+    header: 'Header Title',
+    title: 'Main Title',
+    footer: 'DepayDev',
+    image: { url: 'https://example.com/banner.jpg' },
+    buttons: [
+      {
+        name: 'cta_copy',
+        buttonParamsJson: JSON.stringify({
+          display_text: 'Copy Code',
+          id: 'copy_1',
+          copy_code: 'DEPAYDEV2026'
+        })
+      },
+      {
+        name: 'cta_url',
+        buttonParamsJson: JSON.stringify({
+          display_text: 'Visit Website',
+          url: 'https://example.com'
+        })
+      }
+    ]
+  }
 }, { quoted: m });
 ```
 
-## Send a pollResultSnapshotMessage
+### Carousel Message
 ```javascript
-await client.sendMessage(m.chat, {
-  pollResultMessage: {
-    name: "My Poll",
-    options: [
-      { optionName: "Option 1" },
-      { optionName: "Option 2" }
-    ],
-    newsletter: {
-      newsletterName: "0X8 - Society",
-      newsletterJid: "120363424944937940@newsletter"
+await sock.sendMessage(jid, {
+  text: 'Body Message',
+  title: 'Title Message',
+  footer: 'DepayDev',
+  cards: [
+    {
+      image: { url: 'https://example.com/card1.jpg' },
+      title: 'Card 1',
+      body: 'Description 1',
+      footer: 'Footer 1',
+      buttons: [
+        {
+          name: 'quick_reply',
+          buttonParamsJson: JSON.stringify({ display_text: 'Select', id: 'card_1' })
+        }
+      ]
     }
-  }
-});
+  ]
+}, { quoted: m });
 ```
 
-## Send a productMessage
+### Album, Event, Poll Result & Product Messages
 ```javascript
-await client.relayMessage(m.chat, {
+// Album (Multiple Media)
+await sock.sendMessage(jid, {
+  albumMessage: [
+    { image: buffer, caption: 'First image' },
+    { image: { url: 'https://example.com/2.jpg' }, caption: 'Second image' }
+  ]
+}, { quoted: m });
+
+// Event Invitation
+await sock.sendMessage(jid, {
+  eventMessage: {
+    isCanceled: false,
+    name: 'Community Meetup',
+    description: 'Hosted by DepayDev',
+    startTime: '1763019000',
+    endTime: '1763026200',
+    extraGuestsAllowed: false
+  }
+}, { quoted: m });
+
+// Poll Result Snapshot
+await sock.sendMessage(jid, {
+  pollResultMessage: {
+    name: 'Poll Results',
+    pollVotes: [
+      { optionName: 'Option A', optionVoteCount: '150' },
+      { optionName: 'Option B', optionVoteCount: '45' }
+    ]
+  }
+}, { quoted: m });
+
+// Product Catalog
+await sock.sendMessage(jid, {
   productMessage: {
-    title: "Product.pdf",
-    description: "Product description",
-    thumbnail: { url: "./pouthumb.jpg" },
-    productId: "EXAMPLE_TOKEN",
-    retailerId: "EXAMPLE_RETAILER_ID",
-    url: "https://example.com",
-    body: "Body text",
-    footer: "Footer",
+    title: 'Sample Product',
+    description: 'Product description',
+    thumbnail: { url: 'https://example.com/product.jpg' },
+    productId: 'PROD001',
+    retailerId: 'RETAIL001',
+    priceAmount1000: 50000,
+    currencyCode: 'IDR',
     buttons: [
       {
-        name: "cta_url",
-        buttonParamsJson: "{\"display_text\":\"Visit\",\"url\":\"https://example.com\"}"
+        name: 'cta_url',
+        buttonParamsJson: JSON.stringify({ display_text: 'Buy Now', url: 'https://example.com/buy' })
       }
-    ],
-    priceAmount1000: 72502,
-    currencyCode: "IDR"
+    ]
   }
-});
+}, { quoted: m });
 ```
 
-## Send an interactiveMessage
+### Sticker Pack & Group Status
 ```javascript
-await client.sendMessage(m.chat, {
-  image: { url: "./pouimg.jpg" },
-  text: "body",
-  title: "title", // required when sending media
-  footer: "footer",
-  interactiveButtons: [
-    {
-      name: "single_select",
-      buttonParamsJson: JSON.stringify({
-        title: "\0"
-      })
-    }
-  ],
-  messageParams: JSON.stringify({
-    bottom_sheet: {
-      /** other params **/
-    }
-  })
-});
-```
+// Sticker Pack
+await sock.sendMessage(jid, {
+  stickerPack: {
+    name: 'DepayDev Pack',
+    publisher: 'DepayDev',
+    description: 'Custom stickers',
+    cover: { url: 'https://example.com/cover.png' },
+    stickers: [
+      { sticker: fs.readFileSync('./sticker1.webp'), emojis: ['😎'] },
+      { sticker: fs.readFileSync('./sticker2.webp'), isAnimated: true }
+    ]
+  }
+}, { quoted: m });
 
-## Send a member label
-```javascript
-await client.sendMessage(m.chat, {
-  groupLabel: {
-    labelText: "Tagged members appear here"
-  }
-});
-```
-
-## Send a message to group members
-```javascript
-await client.sendMessageMembers(m.chat, {
-  extendedTextMessage: {
-    text: "Hello members"
-  }
-}, {});
-```
-
-# Simple sendMessage Helpers
-
-## Send text
-```javascript
-await client.sendText(m.chat, "Hello!", {
-  contextInfo: {
-    mentionedJid: [m.chat]
-  }
-}, {
-  key: {
-    remoteJid: "status@broadcast",
-    participant: m.sender,
-    fromMe: true
-  },
-  message: {
-    conversation: "\0"
-  }
-});
-```
-
-## Send image
-```javascript
-await client.sendImage(m.chat, { url: "./pouimg.jpg" }, "Caption", {
-  contextInfo: {
-    mentionedJid: [m.chat]
-  }
-}, {
-  key: {
-    remoteJid: "status@broadcast",
-    participant: m.sender,
-    fromMe: true
-  },
-  message: {
-    conversation: "\0"
-  }
-});
-```
-
-## Send video
-```javascript
-await client.sendVideo(m.chat, { url: "./video.mp4" }, "Caption", {
-  contextInfo: {
-    mentionedJid: [m.chat]
-  }
-}, {
-  key: {
-    remoteJid: "status@broadcast",
-    participant: m.sender,
-    fromMe: true
-  },
-  message: {
-    conversation: "\0"
-  }
-});
-```
-
-## Send audio
-```javascript
-await client.sendAudio(m.chat, { url: "./pouaudio.mp3" }, {
-  contextInfo: {
-    mentionedJid: [m.chat]
-  }
-}, {
-  key: {
-    remoteJid: "status@broadcast",
-    participant: m.sender,
-    fromMe: true
-  },
-  message: {
-    conversation: "\0"
-  }
-});
-```
-
-## Send location
-```javascript
-await client.sendLocation(m.chat, "Caption", 90.0, 90.0, "https://example.com", "1234567890", {
-  contextInfo: {
-    mentionedJid: [m.chat]
-  }
-}, {
-  key: {
-    remoteJid: "status@broadcast",
-    participant: m.sender,
-    fromMe: true
-  },
-  message: {
-    conversation: "\0"
-  }
-});
-```
-
-## Send poll
-```javascript
-await client.sendPoll(m.chat, "Pick one", ["1", "2", "3"], true, {
-  contextInfo: {
-    mentionedJid: [m.chat]
-  }
-}, {
-  key: {
-    remoteJid: "status@broadcast",
-    participant: m.sender,
-    fromMe: true
-  },
-  message: {
-    conversation: "\0"
-  }
-});
-```
-
-## Send quiz
-```javascript
-await client.sendQuiz(m.chat, "Quiz question", ["1", "2", "3"], "2", {
-  contextInfo: {
-    mentionedJid: [m.chat]
-  }
-}, {
-  key: {
-    remoteJid: "status@broadcast",
-    participant: m.sender,
-    fromMe: true
-  },
-  message: {
-    conversation: "\0"
-  }
-});
-```
-
-## Send status mention
-```javascript
-await client.statusMention(m.chat, {
-  extendedTextMessage: {
-    text: "Mentioned in status"
-  }
-});
+// Group Status V2 & Status Mention
+await sock.sendMessage(jid, { groupStatusMessage: { text: 'Group Status Update' } });
+await sock.sendStatusMention({ text: 'Mentioned in status' }, jid);
 ```
 
 ---
 
-# Merged Features (1.1.0)
+## Media Utilities
 
-WaBail 1.1.0 merges the extra layers of the `wbails` fork on top of the PouCode core:
+Built-in media processing powered by `sharp` and `ffmpeg` streams without creating temporary files:
 
-- `sock.*` privacy, interop, GraphQL/Wamo and message-builder layers (see `lib/Socket/privacy.js`, `interop.js`, `graphql.js`, `message-builder.js`)
-- Extra USync protocols: business, picture, text status, sidelist, feature (`lib/WAUSync/`)
-- Sticker pack messages (`{ stickerPacks: {...} }`) and sticker metadata helpers (`lib/Utils/sticker.js`, needs `ffmpeg` in `PATH` for sticker conversion)
-- `useSqliteAuthState` (needs Node 22.5+ because it uses `node:sqlite`; loaded lazily, so Node 20 is unaffected unless you call it)
-- `makeInMemoryStore` persistence helpers: `writeToFile`, `readFromFile`, `writeToFileInterval`
-- 1:1 `cstoken` fallback: stores the NCT salt from app-state sync and attaches `cstoken` on private sends that have no `tctoken`. Disable per message with `{ cstoken: false }`.
+```javascript
+// Resize image (preserves aspect ratio)
+const resized = await sock.resize(buffer, 200, 200);
 
-The newsletter implementation is the one from WaBail (`lib/Socket/newsletter.js`) and is used unchanged.
+// Convert format ('jpeg', 'jpg', 'png', 'webp', 'mp3', 'mp4')
+const mp4 = await sock.convert(buffer, { to: 'mp4' });
+const mp3 = await sock.convert(buffer, { to: 'mp3' });
 
-## Private chat vs group notes
+// Convert image to 512x512 WebP WhatsApp sticker
+const sticker = await sock.toSticker(buffer, { quality: 90 });
 
-- Reply to `msg.key.remoteJid` as-is. In private chats it can be `@lid`; the phone-number form is in `msg.key.remoteJidAlt`.
-- In groups the sender is `msg.key.participant` (alt in `msg.key.participantAlt`).
-- If a send to a user cannot resolve any of the recipient's devices, `relayMessage` now throws `421` instead of silently reporting success.
+// Compress image or video
+const compressed = await sock.compress(buffer, { quality: 50 });
 
-# Credits
+// Extract media metadata
+const info = await sock.metadata(buffer);
+```
 
-PouCode is a fork of [Baileys](https://github.com/WhiskeySockets/Baileys), originally created by
-[Adhiraj Singh](https://github.com/adiwajshing) and maintained by the WhiskeySockets community.
-All credit for the underlying protocol implementation goes to the original authors and contributors.
-See [LICENSE](LICENSE) for the full license text and copyright notices.
+---
 
-# Contributing
+## Important Implementation Notes
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on reporting issues and submitting pull requests.
+- **JID Handling**: Always reply to `msg.key.remoteJid` directly. In private chats, this may use the `@lid` format while the standard phone number JID is available in `msg.key.remoteJidAlt`.
+- **Group Senders**: Group message senders are located in `msg.key.participant` (with alternative format in `msg.key.participantAlt`).
+- **Device Resolution**: If `relayMessage` cannot resolve any active devices for a recipient, it throws a `421` error instead of failing silently.
 
-# Disclaimer
+---
 
-This is **not** an official WhatsApp product. Use of this library to send bulk or unsolicited messages
-may violate WhatsApp's Terms of Service and can result in your number being banned. Use responsibly.
+## Maintainer & Credits
+
+- **Maintained by**: **DepayDev**
+- **Upstream Base**: Forked from [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys), originally created by Adhiraj Singh.
+
+---
+
+## Disclaimer
+
+This project is **not** affiliated with, authorized, maintained, sponsored, or endorsed by WhatsApp or any of its affiliates. Use of this library to send automated, bulk, or unsolicited messages may violate WhatsApp's Terms of Service and result in account suspension. Use responsibly.

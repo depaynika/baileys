@@ -14,13 +14,13 @@
     "wabail",
     "whatsapp-bot"
   ],
-  "homepage": "https://github.com/depaynika/WAbaileys",
+  "homepage": "https://github.com/depaynika/baileys",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/depaynika/WAbaileys.git"
+    "url": "git+https://github.com/depaynika/baileys.git"
   },
   "license": "MIT",
-  "author": "PouCode",
+  "author": "depaydev <depay.dev>",
   "main": "lib/index.js",
   "files": [
     "lib/**/*",
@@ -150,7 +150,7 @@
     "node": ">=20.0.0"
   },
   "bugs": {
-    "url": "https://github.com/depaynika/WAbaileys/issues"
+    "url": "https://github.com/depaynika/baileys/issues"
   },
   "contributors": [
     "WhiskeySockets (original Baileys authors)"
