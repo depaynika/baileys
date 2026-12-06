@@ -1,7 +1,7 @@
 {
   "name": "@depaynika/baileys",
   "type": "module",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "depaydev",
   "keywords": [
     "depaydev",
@@ -54,7 +54,7 @@
     "async-mutex": "^0.5.0",
     "cache-manager": "^5.7.6",
     "chalk": "^4.1.2",
-    "libsignal": "^2.0.1",
+    "libsignal": "npm:@depaynika/libsignal@^2.0.1",
     "long": "^5.0.0",
     "lru-cache": "^11.1.0",
     "music-metadata": "^11.12.3",
