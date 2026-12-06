@@ -28,13 +28,13 @@ Built on top of [Baileys](https://github.com/WhiskeySockets/Baileys) with extend
 Requires **Node.js 20+** (ESM-only package).
 
 ```bash
-npm install @depaydev/baileys
+npm install @depaynika/baileys
 ```
 
 Or install directly via GitHub:
 
 ```bash
-npm install github:depaydev/Baileys
+npm install github:depaynika/Baileys
 ```
 
 **Package Alias (Drop-in Replacement):**
@@ -42,7 +42,7 @@ If you are migrating from `@whiskeysockets/baileys`, alias the package in your `
 
 ```json
 "dependencies": {
-  "@whiskeysockets/baileys": "npm:@depaydev/baileys"
+  "@whiskeysockets/baileys": "npm:@depaynika/baileys"
 }
 ```
 
@@ -57,7 +57,7 @@ import makeWASocket, { Browsers, DisconnectReason, fetchLatestWaWebVersion } fro
 
 **CommonJS (Node.js 20.19+ / 22.12+):**
 ```javascript
-const { default: makeWASocket, Browsers } = require('@depaydev/baileys');
+const { default: makeWASocket, Browsers } = require('@depaynika/baileys');
 ```
 
 ---

@@ -1,8 +1,8 @@
 {
-  "name": "@depaydev/baileys",
+  "name": "@depaynika/baileys",
   "type": "module",
   "version": "2.0.1",
-  "description": "WaBail — PouCode fork of Baileys: WhatsApp Web WebSocket library with merged extra socket layers (privacy, interop, GraphQL, message builder), sticker packs and SQLite auth state",
+  "description": "depaydev",
   "keywords": [
     "depaydev",
     "baileys",
@@ -20,8 +20,9 @@
     "url": "git+https://github.com/depaynika/baileys.git"
   },
   "license": "MIT",
-  "author": "depaydev <depay.dev>",
+  "author": "depaydev (https://depay.dev)",
   "main": "lib/index.js",
+  "types": "lib/index.d.ts",
   "files": [
     "lib/**/*",
     "WAProto/**/*",
@@ -53,7 +54,7 @@
     "async-mutex": "^0.5.0",
     "cache-manager": "^5.7.6",
     "chalk": "^4.1.2",
-    "libsignal": "github:tenka-san/libsignal-node",
+    "libsignal": "^2.0.1",
     "long": "^5.0.0",
     "lru-cache": "^11.1.0",
     "music-metadata": "^11.12.3",
@@ -156,6 +157,7 @@
     "WhiskeySockets (original Baileys authors)"
   ],
   "publishConfig": {
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   }
 }
