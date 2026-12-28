@@ -54,6 +54,7 @@
     "async-mutex": "^0.5.0",
     "cache-manager": "^5.7.6",
     "chalk": "^4.1.2",
+    "curve25519-js": "^0.0.4",
     "libsignal": "file:./libsignal",
     "long": "^5.0.0",
     "lru-cache": "^11.1.0",
