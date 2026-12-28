@@ -26,8 +26,6 @@
     "src/**/*",
     "proto/**/*",
     "scripts/**/*",
-    "lib/**/*",
-    "WAProto/**/*",
     "libsignal/**/*"
   ],
   "scripts": {
@@ -41,7 +39,7 @@
     "lint:fix": "eslint src tests scripts proto/scripts --fix --ext .js,.mjs",
     "prepack": "",
     "prepare": "",
-    "preinstall": "node ./scripts/check-engine.js",
+    "preinstall": "",
     "release": "release-it",
     "test": "npm run test:all",
     "test:smoke": "node --test tests/smoke.test.mjs",
