@@ -1,0 +1,13 @@
+import './utils/long-safe.js';
+import makeWASocket from './socket/index.js';
+import chalk from "chalk";
+export * from '../proto/index.js';
+export * from './utils/index.js';
+export * from './types/index.js';
+export * from './config/index.js';
+export * from './protocol/binary/index.js';
+export * from './protocol/metrics/index.js';
+export * from './protocol/sync/index.js';
+export * from './store/index.js';
+export { makeWASocket };
+export default makeWASocket;

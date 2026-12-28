@@ -1,0 +1,1 @@
+import { USyncUser } from '../protocol/sync/index.js';
